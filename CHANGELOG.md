@@ -1,6 +1,23 @@
 # Changelog
 
 
+## v0.0.15
+
+[compare changes](https://github.com/xantiagoma/dokploy-deploy/compare/v0.0.14...v0.0.15)
+
+### 🩹 Fixes
+
+- **pulumi:** Adopt an existing domain only on the same host and path ([#1](https://github.com/xantiagoma/dokploy-deploy/pull/1))
+
+### 🤖 CI
+
+- **release:** Publish via npm trusted publishing (OIDC), fail loudly ([df7f17b](https://github.com/xantiagoma/dokploy-deploy/commit/df7f17b))
+
+### ❤️ Contributors
+
+- Santiago Montoya A. ([@xantiagoma](https://github.com/xantiagoma))
+- Santiago Montoya ([@xantiagoma](https://github.com/xantiagoma))
+
 ## v0.0.14
 
 [compare changes](https://github.com/xantiagoma/dokploy-deploy/compare/v0.0.13...v0.0.14)
