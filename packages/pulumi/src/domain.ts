@@ -1,6 +1,6 @@
 import * as pulumi from "@pulumi/pulumi";
 import type { CertificateType, DomainType, DomainResponse } from "@xantiagoma/dokploy-api";
-import { getClient, diffProps } from "./provider-utils.ts";
+import { getClient, diffProps, findAdoptableDomain } from "./provider-utils.ts";
 
 interface DomainProviderInputs {
   host: string;
@@ -18,14 +18,14 @@ const domainProvider: pulumi.dynamic.ResourceProvider = {
   async create(inputs: DomainProviderInputs) {
     const client = getClient();
 
-    // Adopt existing domain by host match on the same service
+    // Adopt an existing domain with the same host and path on the same service
     let existingDomains: DomainResponse[] = [];
     if (inputs.composeId) {
       existingDomains = await client.domain.byComposeId({ composeId: inputs.composeId });
     } else if (inputs.applicationId) {
       existingDomains = await client.domain.byApplicationId({ applicationId: inputs.applicationId });
     }
-    const existing = existingDomains.find((d) => d.host === inputs.host);
+    const existing = findAdoptableDomain(existingDomains, inputs);
 
     if (existing) {
       await client.domain.update({
