@@ -105,3 +105,17 @@ export async function getEnvironmentWithServices(environmentId: string): Promise
     throw new Error(`getEnvironmentWithServices failed: ${String(err)}`);
   }
 }
+
+/**
+ * The existing domain a new one should adopt: same host AND same path. Several domains can share a
+ * host on one service (`example.com/` and `example.com/api/`), so matching the host alone would
+ * rewrite one of them into the other.
+ */
+export function findAdoptableDomain<D extends { host: string; path?: string | null }>(
+  domains: readonly D[],
+  route: { host: string; path?: string | null },
+): D | undefined {
+  const pathOf = (path?: string | null) => path || "/";
+
+  return domains.find((d) => d.host === route.host && pathOf(d.path) === pathOf(route.path));
+}

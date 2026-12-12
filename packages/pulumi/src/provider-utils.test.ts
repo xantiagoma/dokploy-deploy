@@ -1,5 +1,5 @@
 import { test, expect, describe } from "bun:test";
-import { diffProps, UNKNOWN_VALUE } from "./provider-utils.ts";
+import { diffProps, findAdoptableDomain, UNKNOWN_VALUE } from "./provider-utils.ts";
 
 describe("diffProps", () => {
   test("no changes when old and new are identical", () => {
@@ -64,5 +64,27 @@ describe("diffProps", () => {
     const { changes, replaces } = diffProps(olds, news, ["environmentId"]);
     expect(changes).toBe(true);
     expect(replaces).toEqual([]);
+  });
+});
+
+describe("findAdoptableDomain", () => {
+  const domains = [
+    { domainId: "root", host: "example.com", path: "/" },
+    { domainId: "jobs", host: "example.com", path: "/jobs" },
+    { domainId: "api", host: "api.example.com", path: null },
+  ];
+
+  test("adopts only the domain with the same host and path", () => {
+    expect(findAdoptableDomain(domains, { host: "example.com", path: "/jobs" })?.domainId).toBe("jobs");
+    expect(findAdoptableDomain(domains, { host: "example.com", path: "/" })?.domainId).toBe("root");
+  });
+
+  test("a new path on a known host is created, never adopted", () => {
+    expect(findAdoptableDomain(domains, { host: "example.com", path: "/l/" })).toBeUndefined();
+  });
+
+  test("a missing path means the root", () => {
+    expect(findAdoptableDomain(domains, { host: "example.com" })?.domainId).toBe("root");
+    expect(findAdoptableDomain(domains, { host: "api.example.com", path: "/" })?.domainId).toBe("api");
   });
 });
