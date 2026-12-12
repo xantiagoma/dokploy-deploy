@@ -4,6 +4,13 @@ on:
   push:
     tags:
       - "v*"
+  # Re-publish an existing tag (e.g. after a failed publish):
+  # `gh workflow run release.yml -f tag=v0.0.15`.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to publish (e.g. v0.0.15)"
+        required: true
 
 permissions:
   contents: write
@@ -16,6 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ inputs.tag || github.ref }}
 
       - uses: oven-sh/setup-bun@v2
       - uses: actions/setup-node@v4
@@ -31,18 +39,16 @@ jobs:
       - run: bun test
       - run: bun run build
 
-      - name: Create GitHub Release
-        run: bunx changelogen gh release --token ${{ secrets.GITHUB_TOKEN }}
-
       - name: Resolve workspace + catalog references for publish
         run: bun scripts/resolve-publish-specs.ts
 
-      # Trusted publishing: npm exchanges this job's OIDC token (id-token: write)
-      # for a short-lived publish credential — configured per package with
-      # `npm trust github <pkg> --file release.yml --repo xantiagoma/dokploy-deploy`.
-      # No NPM_TOKEN secret; provenance is attached automatically. Fails loudly;
-      # an already-published version is skipped so a re-run is safe.
+      # npm tries trusted publishing first (this job's OIDC token, once a package
+      # has `npm trust github <pkg> --file release.yml --repo xantiagoma/dokploy-deploy`)
+      # and falls back to the NPM_TOKEN secret. Fails loudly; an already-published
+      # version is skipped so a re-run is safe.
       - name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           for dir in api-client pulumi sst cli; do
             name=$(node -p "require('./packages/$dir/package.json').name")
@@ -53,3 +59,6 @@ jobs:
             fi
             (cd "packages/$dir" && npm publish --access public)
           done
+
+      - name: Create GitHub Release
+        run: bunx changelogen gh release --token ${{ secrets.GITHUB_TOKEN }}
